@@ -1,0 +1,46 @@
+pipeline {
+    agent any
+
+    parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['main', 'dev'],
+            description: 'Select the environment to deploy'
+        )
+    }
+
+    stages {
+        stage('Deploy Manually') {
+            steps {
+                script {
+                    def imageName
+                    def containerName
+                    def hostPort
+
+                    if (params.ENVIRONMENT == 'main') {
+                        imageName = 'nodejs-app-main:latest'
+                        containerName = 'node-main'
+                        hostPort = '3000'
+                    } else {
+                        imageName = 'nodejs-app-dev:latest'
+                        containerName = 'node-dev'
+                        hostPort = '3001'
+                    }
+
+                    sh "docker image inspect ${imageName} > /dev/null"
+
+                    sh """
+                        docker rm -f ${containerName} || true
+
+                        docker run -d \
+                          --name ${containerName} \
+                          -e HOST=0.0.0.0 \
+                          -e PORT=3000 \
+                          -p ${hostPort}:3000 \
+                          ${imageName} npm start
+                    """
+                }
+            }
+        }
+    }
+}
